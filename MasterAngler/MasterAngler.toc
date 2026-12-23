@@ -9,7 +9,7 @@
 ## Notes-itIT: Pesca più comoda: lancio ed esca con un clic, profilo audio e diario delle catture.
 ## Notes-ptBR: Pesca mais prática: lançar e aplicar isca com um clique, perfil de som e um diário de capturas.
 ## Author: Felipe M.
-## Version: 0.2.0
+## Version: 0.3.0
 ## X-License: MIT
 ## X-Curse-Project-ID: 1800237
 ## IconTexture: Interface\AddOns\MasterAngler\assets\icon
