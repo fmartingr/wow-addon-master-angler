@@ -89,16 +89,31 @@ function ns.InitDB()
 	end
 end
 
+local GUID_PATTERN = "^Player%-%d+%-%x+$"
+
+local function plain(value)
+	return type(value) == "string" and not isSecret(value) and value ~= ""
+end
+
+-- The Forever client returns "" for the realm name since its patch of 20 Nov 2026, so the player GUID is the key.
 function ns.CharKey()
+	local guid = UnitGUID and UnitGUID("player")
+	if not plain(guid) or not guid:match(GUID_PATTERN) then
+		return nil
+	end
+	return guid
+end
+
+-- 0.2.0 and older keyed a character as "Name-Realm". Only the exact key is a match: on Forever, characters of one
+-- realm can share a first name, so a key found by the name alone can hold the catches of more than one character.
+local function legacyKey(chars)
 	local name = UnitName and UnitName("player")
 	local realm = GetNormalizedRealmName and GetNormalizedRealmName()
-	if type(name) ~= "string" or type(realm) ~= "string" or isSecret(name) or isSecret(realm) then
+	if not plain(name) or not plain(realm) then
 		return nil
 	end
-	if name == "" or realm == "" then
-		return nil
-	end
-	return name .. "-" .. realm
+	local key = name .. "-" .. realm
+	return type(chars[key]) == "table" and key or nil
 end
 
 function ns.Char()
@@ -117,6 +132,28 @@ function ns.Char()
 	end
 	fillDefaults(char, CHAR_DEFAULTS)
 	return char
+end
+
+function ns.AdoptLegacyChar()
+	if ns.readOnly or type(MasterAnglerDB) ~= "table" or type(MasterAnglerDB.chars) ~= "table" then
+		return false
+	end
+	local chars = MasterAnglerDB.chars
+	local old = ns.CharKey() and legacyKey(chars)
+	if not old then
+		return false
+	end
+	local char = ns.Char()
+	local merged = {}
+	for _, row in ipairs(type(chars[old].catches) == "table" and chars[old].catches or {}) do
+		merged[#merged + 1] = row
+	end
+	for _, row in ipairs(char.catches) do
+		merged[#merged + 1] = row
+	end
+	char.catches = merged
+	chars[old] = nil
+	return true
 end
 
 ns.events = CreateFrame("Frame")
@@ -144,7 +181,7 @@ local function dispatch(event, ...)
 	end
 end
 
-ns.startup = {}
+ns.startup = { ns.AdoptLegacyChar }
 
 function ns.OnLogin()
 	for _, fn in ipairs(ns.startup) do

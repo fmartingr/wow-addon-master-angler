@@ -19,7 +19,7 @@ describe("Window", function()
 		_G.C_Item.GetItemNameByID = function(id)
 			return NAMES[id]
 		end
-		MasterAnglerDB.chars["Tester-Realm"] = {
+		MasterAnglerDB.chars["Player-1-0000000A"] = {
 			catches = {
 				{ 1, 20, 1, 1, T0, 0, 2 },
 				{ 1, 20, 1, 1, T0 + 3600, 0, 1 },
@@ -250,7 +250,7 @@ describe("Window", function()
 
 	describe("rendering", function()
 		it("lays the fish out in four columns with icon and name", function()
-			MasterAnglerDB.chars["Tester-Realm"].catches[#MasterAnglerDB.chars["Tester-Realm"].catches + 1] =
+			MasterAnglerDB.chars["Player-1-0000000A"].catches[#MasterAnglerDB.chars["Player-1-0000000A"].catches + 1] =
 				{ 4, 20, 1, 1, T0, 0, 1 }
 			NAMES[4] = "Dace"
 			ns.Window.Toggle()
@@ -406,7 +406,7 @@ describe("Window", function()
 			ns.Window.Refresh()
 			assert.is_truthy(lastCall(window().empty, "SetText")[2]:find("newer version", 1, true))
 			ns.readOnly = false
-			MasterAnglerDB.chars["Tester-Realm"] = { catches = { { 1, 20, 1, 1, T0, 0, 1 } } }
+			MasterAnglerDB.chars["Player-1-0000000A"] = { catches = { { 1, 20, 1, 1, T0, 0, 1 } } }
 			ns.Window.SetSearch("zzz")
 			assert.equals("No fish match your search.", lastCall(window().empty, "SetText")[2])
 			ns.Window.SetSearch("")

@@ -149,7 +149,7 @@ function M.reset()
 	M.cvarWrites = {}
 	M.cvarFail = {}
 	M.timers = {}
-	M.player = { name = "Tester", realm = "Realm" }
+	M.player = { name = "Tester", realm = "Realm", guid = "Player-1-0000000A" }
 	M.settingsLog = { settings = {}, checkboxes = {} }
 end
 
@@ -334,6 +334,9 @@ function M.installStubs()
 	end
 	_G.UnitName = function()
 		return M.player.name
+	end
+	_G.UnitGUID = function()
+		return M.player.guid
 	end
 	_G.GetNormalizedRealmName = function()
 		return M.player.realm

@@ -63,31 +63,32 @@ describe("Core", function()
 	end)
 
 	describe("CharKey", function()
-		it("joins the name and the realm", function()
-			assert.equals("Tester-Realm", ns.CharKey())
+		local GUID = "Player-1-0000000A"
+
+		it("is the player GUID", function()
+			assert.equals(GUID, ns.CharKey())
 		end)
 
-		it("returns nil for nil parts", function()
-			wow.player.realm = nil
-			assert.is_nil(ns.CharKey())
-			wow.player.realm = "Realm"
-			wow.player.name = nil
-			assert.is_nil(ns.CharKey())
+		it("does not need the realm name", function()
+			wow.player.realm = ""
+			assert.equals(GUID, ns.CharKey())
 		end)
 
-		it("returns nil for empty parts", function()
-			wow.player.name = ""
+		it("returns nil for a nil, empty, secret or non-player GUID", function()
+			wow.player.guid = nil
 			assert.is_nil(ns.CharKey())
-		end)
-
-		it("returns nil for secret parts", function()
-			wow.markSecret("Hidden")
-			wow.player.name = "Hidden"
+			wow.player.guid = ""
+			assert.is_nil(ns.CharKey())
+			wow.player.guid = "Creature-0-1-2-3-4-5"
+			assert.is_nil(ns.CharKey())
+			wow.player.guid = wow.markSecret("Player-1-0000000B")
 			assert.is_nil(ns.CharKey())
 		end)
 	end)
 
 	describe("Char", function()
+		local GUID = "Player-1-0000000A"
+
 		before_each(function()
 			_G.MasterAnglerDB = nil
 			ns.InitDB()
@@ -97,19 +98,19 @@ describe("Core", function()
 			local char = ns.Char()
 			assert.is_table(char.catches)
 			assert.equals(char, ns.Char())
-			assert.equals(char, _G.MasterAnglerDB.chars["Tester-Realm"])
+			assert.equals(char, _G.MasterAnglerDB.chars[GUID])
 		end)
 
 		it("completes a partial character table", function()
-			_G.MasterAnglerDB.chars["Tester-Realm"] = { catches = "bad" }
+			_G.MasterAnglerDB.chars[GUID] = { catches = "bad" }
 			local char = ns.Char()
 			assert.is_table(char.catches)
 		end)
 
 		it("returns nil without a key or without a DB", function()
-			wow.player.realm = nil
+			wow.player.guid = nil
 			assert.is_nil(ns.Char())
-			wow.player.realm = "Realm"
+			wow.player.guid = GUID
 			_G.MasterAnglerDB = nil
 			assert.is_nil(ns.Char())
 		end)
@@ -124,9 +125,78 @@ describe("Core", function()
 			ns.InitDB()
 			assert.is_nil(ns.Char())
 			assert.is_nil(_G.MasterAnglerDB.chars)
-			_G.MasterAnglerDB.chars = { ["Tester-Realm"] = { future = true } }
+			_G.MasterAnglerDB.chars = { [GUID] = { future = true } }
 			assert.is_nil(ns.Char())
-			assert.same({ future = true }, _G.MasterAnglerDB.chars["Tester-Realm"])
+			assert.same({ future = true }, _G.MasterAnglerDB.chars[GUID])
+		end)
+	end)
+
+	describe("AdoptLegacyChar", function()
+		local GUID = "Player-1-0000000A"
+		local chars
+
+		before_each(function()
+			_G.MasterAnglerDB = nil
+			ns.InitDB()
+			chars = _G.MasterAnglerDB.chars
+		end)
+
+		it("moves the catches of the exact Name-Realm key to the GUID key", function()
+			chars["Tester-Realm"] = { catches = { { 1 }, { 2 } }, gear = {} }
+			chars["Tester-OtherRealm"] = { catches = { { 3 } } }
+			assert.is_true(ns.AdoptLegacyChar())
+			assert.is_nil(chars["Tester-Realm"])
+			assert.same({ catches = { { 1 }, { 2 } } }, chars[GUID])
+			assert.same({ catches = { { 3 } } }, chars["Tester-OtherRealm"])
+		end)
+
+		it("puts the old catches before the catches of the GUID key", function()
+			chars["Tester-Realm"] = { catches = { { 1 } } }
+			chars[GUID] = { catches = { { 2 } } }
+			assert.is_true(ns.AdoptLegacyChar())
+			assert.same({ { 1 }, { 2 } }, chars[GUID].catches)
+		end)
+
+		it("does not match by the name alone when the realm is empty", function()
+			wow.player.realm = ""
+			chars["Tester-Realm"] = { catches = { { 1 } } }
+			assert.is_false(ns.AdoptLegacyChar())
+			assert.is_table(chars["Tester-Realm"])
+			assert.is_nil(chars[GUID])
+		end)
+
+		it("does nothing without an exact key", function()
+			chars["Tester-OtherRealm"] = { catches = { { 2 } } }
+			chars["TesterTwo-Realm"] = { catches = { { 3 } } }
+			assert.is_false(ns.AdoptLegacyChar())
+		end)
+
+		it("drops a legacy key with bad catches", function()
+			chars["Tester-Realm"] = { catches = "bad" }
+			assert.is_true(ns.AdoptLegacyChar())
+			assert.same({}, chars[GUID].catches)
+			assert.is_nil(chars["Tester-Realm"])
+		end)
+
+		it("does nothing without a GUID, a name, a DB or in read-only mode", function()
+			chars["Tester-Realm"] = { catches = { { 1 } } }
+			wow.player.guid = nil
+			assert.is_false(ns.AdoptLegacyChar())
+			wow.player.guid = GUID
+			wow.player.name = nil
+			assert.is_false(ns.AdoptLegacyChar())
+			wow.player.name = "Tester"
+			ns.readOnly = true
+			assert.is_false(ns.AdoptLegacyChar())
+			ns.readOnly = false
+			_G.MasterAnglerDB = nil
+			assert.is_false(ns.AdoptLegacyChar())
+		end)
+
+		it("runs on PLAYER_LOGIN", function()
+			chars["Tester-Realm"] = { catches = { { 1 } } }
+			ns.events.scripts.OnEvent(ns.events, "PLAYER_LOGIN")
+			assert.same({ { 1 } }, chars[GUID].catches)
 		end)
 	end)
 

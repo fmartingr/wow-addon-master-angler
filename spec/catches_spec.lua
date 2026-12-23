@@ -256,9 +256,9 @@ describe("Catches", function()
 
 		it("does nothing without a character", function()
 			openFishing({ fish(6291) })
-			wow.player.name = nil
+			wow.player.guid = nil
 			fire("LOOT_SLOT_CLEARED", 1)
-			wow.player.name = "Tester"
+			wow.player.guid = "Player-1-0000000A"
 			assert.equals(0, #catches())
 		end)
 
@@ -308,7 +308,7 @@ describe("Catches", function()
 
 		it("prints zero for a new character and without a character", function()
 			assert.same({ 0, 0 }, { ns.Catches.Stats() })
-			wow.player.name = nil
+			wow.player.guid = nil
 			assert.same({ 0, 0 }, { ns.Catches.Stats() })
 		end)
 	end)

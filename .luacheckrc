@@ -50,6 +50,7 @@ read_globals = {
 	"UIParent",
 	"UnitChannelInfo",
 	"UnitExists",
+	"UnitGUID",
 	"UnitName",
 	"WorldFrame",
 	"date",
